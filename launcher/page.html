@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} | Bug in a Bottle</title>
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="Open this bug live, stopped at the moment it crashed.">
+<link rel="stylesheet" href="/launch.css">
+<main>
+  <p class="brand">Bug in a Bottle</p>
+  <h1>{{TITLE}}</h1>
+  <p>This test was frozen at the moment it crashed. Open your own copy and look around in the debugger. Nothing to install.</p>
+  <button id="open" type="button">Open the crash</button>
+  <p id="status" role="status">Your copy lasts {{MINUTES}} minutes, then deletes itself.</p>
+  {{FIX}}
+  <noscript><p>This page needs JavaScript to open the debugger.</p></noscript>
+</main>
+<script src="/launch.js"></script>
+</html>

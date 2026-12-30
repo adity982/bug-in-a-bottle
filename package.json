@@ -1,0 +1,21 @@
+{
+  "name": "bug-in-a-bottle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Freeze a failing test in its debugger and reopen it, live, from a link.",
+  "bin": {
+    "bottle": "src/cli.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs launch",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@nodeops-createos/sandbox": "^0.8.5",
+    "@xterm/xterm": "^6.0.0"
+  }
+}

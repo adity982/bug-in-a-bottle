@@ -1,0 +1,11 @@
+{
+  "name": "markitdown-2486",
+  "title": "markitdown: URL-escaped base64 data URIs crash the parser",
+  "snapshotId": "snap_01MB3VAA6JG63ZA5HF7WM9KSW7",
+  "sizeBytes": 343127669,
+  "nonce": "f2511aa43616f3ce462448d630029e26",
+  "debuggerPid": 609,
+  "prompt": "(Pdb)",
+  "createdAt": "2026-12-30T16:08:01.490Z",
+  "pr": "https://github.com/microsoft/markitdown/pull/2486"
+}

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: bug-in-a-bottle
+    runtime: node
+    plan: free
+    numInstances: 1
+    buildCommand: npm ci --omit=dev --ignore-scripts
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0
+      # Set by Cloudflare in front of Render. X-Forwarded-For can be faked there.
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: CREATEOS_SANDBOX_API_KEY
+        sync: false

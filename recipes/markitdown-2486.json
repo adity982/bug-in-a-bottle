@@ -1,0 +1,15 @@
+{
+  "name": "markitdown-2486",
+  "title": "markitdown: URL-escaped base64 data URIs crash the parser",
+  "pr": "https://github.com/microsoft/markitdown/pull/2486",
+  "repo": "https://github.com/microsoft/markitdown.git",
+  "commit": "cc0ca9edd8e23b2c7f7b778c7b148c1565730498",
+  "testsFrom": {
+    "commit": "12c5d3ca0b135ac5005ce1141100857f9b4efda2",
+    "paths": ["packages/markitdown/tests/test_percent_encoded_data_uri.py"]
+  },
+  "install": ["-e", "packages/markitdown", "pytest"],
+  "cwd": "packages/markitdown",
+  "command": ["-m", "pytest", "-x", "--pdb", "-p", "no:cacheprovider", "tests/test_percent_encoded_data_uri.py"],
+  "prompt": "(Pdb)"
+}
