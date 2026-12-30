@@ -135,7 +135,7 @@ export async function freeze(client, recipe, { log = () => {}, step } = {}) {
     }
     if (snapshot.status !== "ready") throw new Error(`Snapshot ${snapshot.id} is ${snapshot.status}`);
     return {
-      name: recipe.name, title: recipe.title, pr: recipe.pr, snapshotId: snapshot.id, sizeBytes: snapshot.size_bytes,
+      name: recipe.name, title: recipe.title, pr: recipe.pr, snapshotId: snapshot.id, region: sandbox.data.region, sizeBytes: snapshot.size_bytes,
       nonce: before.nonce, debuggerPid: before.debuggerPid, prompt: recipe.prompt, createdAt: new Date().toISOString(),
     };
   } finally {
@@ -149,6 +149,8 @@ export async function open(client, bottle, { minutes = 30, log = () => {} } = {}
   log("Restoring the machine");
   const sandbox = await client.createSandbox({
     snapshot_id: bottle.snapshotId,
+    // Without this CreateOS picks a region near the caller, where the snapshot cannot be restored.
+    ...(bottle.region && { region: bottle.region }),
     ingress_enabled: true,
     egress: ["@off"], // visitors get a shell; it must not reach the internet
     timeout_minutes: minutes,

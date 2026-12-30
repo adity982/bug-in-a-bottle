@@ -17,6 +17,7 @@ function fake({ failOn, snapshot = "ready", nonce = "n1" } = {}) {
       events.push("create");
       return {
         id: "sb-1",
+        data: { region: "eu" },
         files: { upload: async (path, data) => { uploads[path] = data; } },
         processes: { create: async () => events.push("debug") },
         previewUrl: () => "https://sb-1-7681.example/",
@@ -40,6 +41,8 @@ test("freeze captures memory only after the crash, then frees the slot", async (
   const bottle = await freeze(f.client, recipe, { step: 1 });
   assert.deepEqual(f.events, ["create", "debug", "snapshot:full", "destroy"]);
   assert.equal(bottle.snapshotId, "snap_1");
+  await open(f.client, { ...bottle, nonce: "n1", debuggerPid: 7 });
+  assert.equal(f.requests.at(-1).region, "eu"); // restored where it was frozen
 });
 
 test("freeze destroys the sandbox when a step fails", async () => {
