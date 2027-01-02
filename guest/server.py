@@ -86,6 +86,10 @@ class Terminal:
             begin = max(since, self.start)
             return end, bytes(self.data[begin - self.start:]), self.exited
 
+    def tail(self, size):
+        with self.changed:
+            return bytes(self.data[-size:])
+
     def write(self, payload):
         with self.write_lock:
             while payload:
@@ -144,6 +148,8 @@ def make_handler(terminal, web_dir, token_file, info):
                          "debuggerPid": terminal.proc.pid, "exited": terminal.exited,
                          "pipe": not terminal.is_pty}
                 return self.reply(200, json.dumps(state).encode(), "application/json")
+            if path == "/tail":  # never waits, unlike /output
+                return self.reply(200, terminal.tail(64 * 1024))
             if path == "/output":
                 try:
                     since = int(query.removeprefix("since=") or 0)

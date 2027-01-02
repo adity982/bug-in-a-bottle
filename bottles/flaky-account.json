@@ -1,0 +1,12 @@
+{
+  "name": "flaky-account",
+  "title": "Demo: two withdrawals sometimes overdraw one account",
+  "snapshotId": "snap_01MBBHCT96214PPAC7ECECVJ47",
+  "sizeBytes": 61700092,
+  "nonce": "8d9b313ae1c9694557f8c660dd4f2ab7",
+  "debuggerPid": 585,
+  "prompt": "(Pdb)",
+  "runs": 16,
+  "createdAt": "2027-01-02T15:48:24.943Z",
+  "region": "eu"
+}

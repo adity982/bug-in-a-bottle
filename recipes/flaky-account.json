@@ -1,0 +1,17 @@
+{
+  "name": "flaky-account",
+  "title": "Demo: two withdrawals sometimes overdraw one account",
+  "repo": "https://github.com/adity982/bug-in-a-bottle.git",
+  "commit": "c7e6b23662ed4f7f7ec8617ca049d6af321409da",
+  "install": [
+    "pytest"
+  ],
+  "command": [
+    "-c",
+    "import pathlib, sys, pytest\npath = pathlib.Path('/opt/bottle/test_account.py')\npath.write_text('import random\\nimport threading\\nimport time\\n\\n\\ndef test_cannot_overdraw():\\n    account = {\"balance\": 100}\\n\\n    def withdraw():\\n        time.sleep(random.random() * 0.05)\\n        if account[\"balance\"] >= 80:\\n            time.sleep(0.0003)  # the other thread can get in here\\n            account[\"balance\"] -= 80\\n\\n    threads = [threading.Thread(target=withdraw) for _ in range(2)]\\n    for thread in threads:\\n        thread.start()\\n    for thread in threads:\\n        thread.join()\\n    assert account[\"balance\"] >= 0\\n')\nsys.exit(pytest.main(['-q', '-x', '--pdb', '-p', 'no:cacheprovider', str(path)]))"
+  ],
+  "prompt": "(Pdb)",
+  "repeat": {
+    "minutes": 5
+  }
+}

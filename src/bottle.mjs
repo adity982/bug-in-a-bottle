@@ -9,6 +9,7 @@ const DIR = "/opt/bottle";
 const REPO = `${DIR}/repo`;
 const PYTHON = `${DIR}/venv/bin/python`;
 export const PORT = 7681;
+const NEW_RUN = "\x1b[2J\x1b[3J\x1b[H"; // printed by guest/repeat.py before each run
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -25,6 +26,10 @@ export function checkRecipe(recipe) {
   if (!list(recipe.install)) problems.push("install: a list of pip arguments");
   if (!list(recipe.command)) problems.push("command: a list of python arguments");
   if (!text(recipe.prompt)) problems.push("prompt: the text the debugger prints when it stops");
+  if (recipe.repeat !== undefined) {
+    const { minutes } = recipe.repeat ?? {};
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) problems.push("repeat: needs minutes, a whole number from 1 to 60");
+  }
   if (problems.length) throw new Error(`Bad recipe:\n  ${problems.join("\n  ")}`);
   return recipe;
 }
@@ -67,6 +72,38 @@ async function waitForText(sandbox, needle, { from = 0, timeoutMs = 180_000, ste
   throw new Error(`The debugger never printed ${JSON.stringify(needle)}. Last output:\n${output.slice(-3000)}`);
 }
 
+/** Wait for a repeated test to fail. Returns how many runs it took. */
+async function waitForFailure(sandbox, needle, { minutes, step = 1000, log }) {
+  const deadline = Date.now() + minutes * 60_000;
+  const runs = async () => Number(await exec(sandbox, "run count", "cat", [`${DIR}/runs`]));
+  let seen; // the run that showed the prompt on the previous look
+  let output = "";
+  let nextLog = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    await pause(step);
+    let exited;
+    try {
+      ({ exited } = await state(sandbox));
+      output = (await call(sandbox, "/tail")).split(NEW_RUN).at(-1);
+    } catch (error) {
+      if (!/refused/i.test(error.message)) throw error; // server still starting
+      continue;
+    }
+    if (exited) throw new Error(`The test failed without opening its debugger. Last output:\n${output.slice(-3000)}`);
+    if (output.includes(needle)) {
+      // A passing test may print the prompt too. Only a stopped one is still there on the next look.
+      const run = await runs();
+      if (run === seen) return run;
+      seen = run;
+    } else seen = undefined;
+    if (Date.now() >= nextLog) {
+      log(`Still passing after ${await runs() - 1} runs`);
+      nextLog = Date.now() + 30_000;
+    }
+  }
+  throw new Error(`The test never failed: ${await runs() - 1} runs passed in ${minutes} min. Raise repeat.minutes to keep trying for longer.`);
+}
+
 const newToken = () => randomBytes(24).toString("base64url");
 const setToken = (sandbox, token) => sandbox.files.upload(`${DIR}/token`, token);
 
@@ -83,11 +120,12 @@ export async function freeze(client, recipe, { log = () => {}, step } = {}) {
     shape: "s-1vcpu-1gb",
     rootfs: "devbox:1",
     egress: ["@github", "@pypi"],
-    timeout_minutes: 30,
+    timeout_minutes: 30 + (recipe.repeat?.minutes ?? 0),
     labels: { app: "bug-in-a-bottle", bottle: recipe.name },
   });
   let snapshot;
   try {
+    const { region } = (await client.getSandbox(sandbox.id)).data; // the create response leaves it out
     log("Fetching the code");
     await exec(sandbox, "mkdir", "mkdir", ["-p", `${DIR}/web`]);
     const git = (...args) => exec(sandbox, `git ${args[0]}`, "git", ["-C", REPO, ...args]);
@@ -103,10 +141,11 @@ export async function freeze(client, recipe, { log = () => {}, step } = {}) {
     await exec(sandbox, "venv", "uv", ["venv", "-q", `${DIR}/venv`]);
     await exec(sandbox, "install", "sh", ["-c", `cd ${REPO} && exec uv pip install -q --python ${PYTHON} "$@"`, "sh", ...recipe.install]);
 
-    log("Running the test until it crashes");
+    log(recipe.repeat ? `Rerunning the test until it fails, for up to ${recipe.repeat.minutes} min` : "Running the test until it crashes");
     const xterm = dirname(createRequire(import.meta.url).resolve("@xterm/xterm/package.json"));
     const uploads = {
       "server.py": join(ROOT, "guest/server.py"),
+      ...(recipe.repeat && { "repeat.py": join(ROOT, "guest/repeat.py") }),
       "web/index.html": join(ROOT, "guest/index.html"),
       "web/app.js": join(ROOT, "guest/app.js"),
       "web/xterm.js": join(xterm, "lib/xterm.js"),
@@ -120,10 +159,14 @@ export async function freeze(client, recipe, { log = () => {}, step } = {}) {
       args: [
         `${DIR}/server.py`, "--port", String(PORT), "--cwd", `${REPO}/${recipe.cwd ?? ""}`,
         "--web", `${DIR}/web`, "--token-file", `${DIR}/token`, "--info", `${DIR}/info.json`,
-        "--", PYTHON, ...recipe.command,
+        "--", ...(recipe.repeat ? ["python3", `${DIR}/repeat.py`, `${DIR}/runs`] : []), PYTHON, ...recipe.command,
       ],
     });
-    await waitForText(sandbox, recipe.prompt, { step });
+    let runs;
+    if (recipe.repeat) {
+      runs = await waitForFailure(sandbox, recipe.prompt, { minutes: recipe.repeat.minutes, step, log });
+      log(`Caught it on run ${runs}`);
+    } else await waitForText(sandbox, recipe.prompt, { step });
     const before = await state(sandbox);
 
     log("Freezing the machine, memory included");
@@ -135,8 +178,8 @@ export async function freeze(client, recipe, { log = () => {}, step } = {}) {
     }
     if (snapshot.status !== "ready") throw new Error(`Snapshot ${snapshot.id} is ${snapshot.status}`);
     return {
-      name: recipe.name, title: recipe.title, pr: recipe.pr, snapshotId: snapshot.id, region: sandbox.data.region, sizeBytes: snapshot.size_bytes,
-      nonce: before.nonce, debuggerPid: before.debuggerPid, prompt: recipe.prompt, createdAt: new Date().toISOString(),
+      name: recipe.name, title: recipe.title, pr: recipe.pr, snapshotId: snapshot.id, region, sizeBytes: snapshot.size_bytes,
+      nonce: before.nonce, debuggerPid: before.debuggerPid, prompt: recipe.prompt, runs, createdAt: new Date().toISOString(),
     };
   } finally {
     // Paused and running sandboxes both use up the plan's limit, so always clean up.

@@ -22,11 +22,24 @@ node src/cli.mjs open markitdown-2486 30
 `verify` is the important one: it restores a copy, checks a value that only ever
 existed in memory, and makes the frozen debugger do a sum.
 
+## Catch a flaky test
+
+Some tests fail only now and then. Add `repeat` to a recipe and `freeze` reruns the
+command, each time in a fresh process, until a run fails. That run is the one it saves:
+
+```json
+"repeat": { "minutes": 10 }
+```
+
+It gives up after that many minutes (1 to 60). The command must exit with 0 when the
+test passes and open a debugger when it fails, as `pytest -x --pdb` does. A test that
+hangs is not caught.
+
 ## Permanent links
 
 `node src/cli.mjs launch` serves a page for each saved bug at `/b/<name>`. Its button
 opens a fresh copy. Viewing the page starts nothing, so link previews cost nothing.
-It listens on this computer only; it has not been deployed.
+It listens on this computer only unless you set `HOST`.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |

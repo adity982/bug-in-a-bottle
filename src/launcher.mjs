@@ -91,8 +91,9 @@ export function createLauncher(client, {
       if (!bottle) return send(404, "There is no saved bug at this link.", "text/plain; charset=utf-8");
       if (reading && !action) {
         const fix = /^https:\/\//.test(bottle.pr ?? "") ? `<p><a href="${escape(bottle.pr)}" rel="noreferrer">See the pull request</a></p>` : "";
+        const caught = bottle.runs > 1 ? `<p>It fails only sometimes. This is run ${Number(bottle.runs)}, after ${bottle.runs - 1} that passed.</p>` : "";
         const page = readFileSync(join(WEB, "page.html"), "utf8");
-        const values = { TITLE: escape(bottle.title), MINUTES: String(minutes), FIX: fix };
+        const values = { TITLE: escape(bottle.title), MINUTES: String(minutes), FIX: fix, CAUGHT: caught };
         return send(200, page.replace(/{{(\w+)}}/g, (_, key) => values[key]), "text/html; charset=utf-8");
       }
       if (req.method !== "POST" || !action) return send(405, "Method not allowed", "text/plain");

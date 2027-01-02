@@ -36,6 +36,13 @@ test("viewing or previewing the link starts nothing", async () => {
   assert.deepEqual(calls, { opened: 0, destroyed: 0, list: 0 });
 });
 
+test("the page says how many runs a flaky test took", async () => {
+  writeFileSync(join(dir, "flaky.json"), JSON.stringify({ name: "flaky", title: "t", runs: 37 }));
+  const { base } = await launch();
+  assert.match(await (await fetch(`${base}/b/flaky`)).text(), /run 37, after 36 that passed/);
+  assert.doesNotMatch(await (await fetch(`${base}/b/demo`)).text(), /that passed|{{/);
+});
+
 test("unknown names and path tricks are not found", async () => {
   const { base } = await launch();
   for (const path of ["/b/nope", "/b/..%2fdemo", "/b/%2e%2e", "/", "/b/demo/other"]) assert.equal((await fetch(base + path)).status, 404, path);
